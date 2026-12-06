@@ -2,11 +2,11 @@
 #
 # 每个套件声明三件事：
 #   project   —— 产物来自哪个仓库（相对本仓库根目录）
-#   adapter   —— 用哪个翻译器（evalhub/adapters/<adapter>.py）
+#   adapter   —— 用哪个翻译器（evalgate/adapters/<adapter>.py）
 #   artifact  —— 读哪个产物；command 非空时先跑 command 再生产物
 #
-# 约定：evalhub 不关心项目内部怎么跑评测，只认「命令 + 产物」。
-# 想换评测实现，改这里，不改 evalhub 代码。
+# 约定：evalgate 不关心项目内部怎么跑评测，只认「命令 + 产物」。
+# 想换评测实现，改这里，不改 evalgate 代码。
 
 defaults:
   report_dir: reports
@@ -37,11 +37,27 @@ suites:
       dataset: tests/golden_test_set.json
 
   ride.nl2sql:
-    project: ../ride-hailing-analytics-system
+    project: ../ride-nl2sql-java
     adapter: ride_nl2sql
     artifact: eval/nl2sql/reports/latest.json
-    # 无 LLM key 时只校验 gold SQL，有 key 时加 --with-llm 跑真实准确率
-    command: .venv/bin/python eval/nl2sql/run_eval.py --seed 42 --json-out eval/nl2sql/reports/latest.json
+    # gold SQL 直接校验 Java 语义模型依赖的 MySQL 宽表，无需 LLM key
+    command: ../ride-data-platform/.venv/bin/python eval/nl2sql/run_eval.py --seed 42 --json-out eval/nl2sql/reports/latest.json
     # execution_accuracy 在 gold_only 模式下值为 null（合法），但键必须存在
     required_metrics: [gold_pass_rate, execution_accuracy, semantic_accuracy, semantic_coverage]
+    options: {}
+
+  # 真实端到端评测：调用运行中的 Java 服务，由模型产出语义计划并执行。
+  # 需要 ride-nl2sql-java 已启动且配置 SILICONFLOW_API_KEY，因此不进默认 CI。
+  # execution_accuracy 必须非空，否则说明模型没真正跑起来，发布门禁应拦截。
+  ride.nl2sql_e2e:
+    project: ../ride-nl2sql-java
+    adapter: ride_nl2sql
+    artifact: eval/nl2sql/reports/latest_e2e.json
+    command: >-
+      ../ride-data-platform/.venv/bin/python eval/nl2sql/run_e2e_eval.py
+      --base-url http://127.0.0.1:8080
+      --model deepseek-ai/DeepSeek-V4.1-Flash
+      --json-out eval/nl2sql/reports/latest_e2e.json
+    required_metrics: [gold_pass_rate, execution_accuracy, semantic_accuracy, semantic_coverage]
+    required_non_null: [gold_pass_rate, execution_accuracy, semantic_coverage]
     options: {}

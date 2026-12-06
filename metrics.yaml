@@ -19,8 +19,8 @@
 #   variants[].sql    可执行 SQL，返回单行单值
 #   variants[].expected 该数据集版本下的口径基准值；数据集升版本必须重算
 
-version: v2
-updated_at: "2026-11-20"
+version: v3
+updated_at: "2026-12-03"
 owner: 周明
 
 metrics:
@@ -335,7 +335,7 @@ metrics:
     higher_is_better: true
     owner: 周明
     canonical: gold
-    eval_keys: ["ride.nl2sql:gold_pass_rate"]
+    eval_keys: ["ride.nl2sql:gold_pass_rate", "ride.nl2sql_e2e:gold_pass_rate"]
     definition: gold SQL 自身在同一份数据上能否执行通过。它衡量的是「题目集有没有写错」，不涉及模型，必须恒为 1。
     variants:
       - key: gold
@@ -344,6 +344,10 @@ metrics:
         denominator: 全部评测题数
         formula: gold_pass / total_cases
         scope: 评测集自身的健康度；低于 1 说明题库坏了，此时任何模型指标都不可信
+    revisions:
+      - date: "2026-12-03"
+        change: 新增 ride.nl2sql_e2e 的 eval_keys，真实端到端模式同样要求题库自检为 1
+        by: 周明
     revisions:
       - date: "2026-11-20"
         change: 首次登记，明确它是题库健康度而非模型能力
@@ -356,7 +360,7 @@ metrics:
     owner: 周明
     canonical: strict
     aliases: [执行准确率, 执行精度]
-    eval_keys: ["ride.nl2sql:execution_accuracy"]
+    eval_keys: ["ride.nl2sql:execution_accuracy", "ride.nl2sql_e2e:execution_accuracy"]
     definition: 以「生成的 SQL 与 gold SQL 在同一份数据上的执行结果集是否相等」判定，不做字符串比对。列数多余但数值正确算不算对，是两种口径的分界。
     variants:
       - key: strict
@@ -372,6 +376,9 @@ metrics:
         formula: matched_core_columns / total_cases
         scope: 仅用于归因分析，不能替代严格口径
     revisions:
+      - date: "2026-12-03"
+        change: 新增 ride.nl2sql_e2e 的 eval_keys；真实端到端模式下该指标必须非空才允许发布
+        by: 周明
       - date: "2026-11-20"
         change: 登记 eval_keys 指向 ride.nl2sql:execution_accuracy
         by: 周明
@@ -388,7 +395,7 @@ metrics:
     higher_is_better: true
     owner: 周明
     canonical: same_scale
-    eval_keys: ["ride.nl2sql:semantic_accuracy"]
+    eval_keys: ["ride.nl2sql:semantic_accuracy", "ride.nl2sql_e2e:semantic_accuracy"]
     definition: 只在「语义层可表达且口径与 gold 一致」的子集上算命中率。分母与 execution_accuracy 不同，两个数不能直接比大小。
     variants:
       - key: same_scale
@@ -398,6 +405,9 @@ metrics:
         formula: same_scale_hits / len(same_scale)
         scope: 衡量受控计划通道本身的质量；分母很小，单题波动就会大幅改变数值
     revisions:
+      - date: "2026-12-03"
+        change: 新增 ride.nl2sql_e2e 的 eval_keys，真实端到端模式复用同一口径
+        by: 周明
       - date: "2026-11-20"
         change: 首次登记；明确分母是同口径子集，不是全部题数
         by: 周明
@@ -408,7 +418,7 @@ metrics:
     higher_is_better: true
     owner: 周明
     canonical: all_cases
-    eval_keys: ["ride.nl2sql:semantic_coverage"]
+    eval_keys: ["ride.nl2sql:semantic_coverage", "ride.nl2sql_e2e:semantic_coverage"]
     definition: 语义层能表达的题数占全部题数的比例。它低意味着受控通道覆盖不足，只能回落到自由 SQL，安全边界随之变弱。
     variants:
       - key: all_cases
@@ -418,6 +428,9 @@ metrics:
         formula: len(semantic_cases) / total_cases
         scope: 受控通道的覆盖度；与自由 SQL 通道的比例互补
     revisions:
+      - date: "2026-12-03"
+        change: 新增 ride.nl2sql_e2e 的 eval_keys；端到端覆盖率是模型真实可执行的比例
+        by: 周明
       - date: "2026-11-20"
         change: 首次登记
         by: 周明

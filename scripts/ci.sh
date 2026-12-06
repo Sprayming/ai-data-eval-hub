@@ -22,7 +22,7 @@ step "口径 SQL 对账"
 "$PY" -m datahub.cli metrics reconcile
 
 step "回归门禁"
-"$PY" -m evalhub.cli gate --all
+"$PY" -m evalgate.cli gate --all
 
 step "单元测试"
 "$PY" -m pytest -q

@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from evalhub import cli
-from evalhub.schema import validate_run
+from evalgate import cli
+from evalgate.schema import validate_run
 
 EVAL_SHA = "38ca064c09e18f16"
 DB_SHA = "531560bcf3d98515"
@@ -38,7 +38,7 @@ def _run():
     return {
         "run_id": "20261121T000000-ride.nl2sql",
         "suite": "ride.nl2sql",
-        "project": "ride-hailing-analytics-system",
+        "project": "ride-nl2sql-java",
         "generated_at": "2026-11-21T00:00:00",
         "mode": "gold_only",
         "dataset": {
@@ -113,7 +113,7 @@ def test_run_stops_before_loading_baseline_when_data_check_fails(monkeypatch):
 
 def test_repo_baselines_have_complete_registered_lineage():
     """入库基线必须在无兄弟仓库的 CI 中也能证明资产身份与实验配置。"""
-    from evalhub import registry
+    from evalgate import registry
 
     for suite, run in registry.load_all_baselines().items():
         validate_run(run)

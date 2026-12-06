@@ -1,0 +1,286 @@
+{
+  "run_id": "20261203T004420-ride.nl2sql_e2e",
+  "suite": "ride.nl2sql_e2e",
+  "project": "ride-nl2sql-java",
+  "generated_at": "2026-12-03T00:43:47.967447+00:00",
+  "mode": "end_to_end",
+  "dataset": {
+    "name": "ride_nl2sql",
+    "version": "v3",
+    "sha256": "2e339952939a5056",
+    "cases": 10
+  },
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash",
+  "experiment": {
+    "config": {
+      "base_url": "http://127.0.0.1:8080",
+      "timeout_seconds": 120.0,
+      "gold_check": true,
+      "limit": 0,
+      "adapter": "ride_nl2sql",
+      "artifact": "eval/nl2sql/reports/latest_e2e.json",
+      "command": "../ride-data-platform/.venv/bin/python eval/nl2sql/run_e2e_eval.py --base-url http://127.0.0.1:8080 --model deepseek-ai/DeepSeek-V4.1-Flash --json-out eval/nl2sql/reports/latest_e2e.json",
+      "options": {}
+    }
+  },
+  "metrics": {
+    "gold_pass_rate": {
+      "value": 1.0,
+      "higher_is_better": true
+    },
+    "execution_accuracy": {
+      "value": 0.4,
+      "higher_is_better": true
+    },
+    "semantic_accuracy": {
+      "value": 1.0,
+      "higher_is_better": true
+    },
+    "semantic_coverage": {
+      "value": 0.4,
+      "higher_is_better": true
+    }
+  },
+  "per_case": [
+    {
+      "case_id": "gmv_2026_09",
+      "passed": true,
+      "latency_ms": 2728.4,
+      "detail": {
+        "category": "single_metric",
+        "question": "2026 年 9 月成交额是多少",
+        "pred_sql": null,
+        "plan": {
+          "metric": "gmv",
+          "start": "2026-09-01",
+          "end": "2026-10-01",
+          "dimension": "none",
+          "city": null,
+          "cities": null,
+          "end_inclusive": false
+        },
+        "stage": "done",
+        "actual": 16655291.839999987,
+        "expected": 16655291.84,
+        "error": "用户明确询问2026年9月成交额，成交额口径为已完成订单司机侧金额合计、按订单时间归属，取消与退款不计入；整月范围2026-09-01至2026-09-30，不分组、无城市筛选。"
+      }
+    },
+    {
+      "case_id": "orders_2026_09",
+      "passed": false,
+      "latency_ms": 4233.8,
+      "detail": {
+        "category": "single_metric",
+        "question": "2026 年 9 月完单量是多少",
+        "pred_sql": null,
+        "plan": {
+          "metric": "order_count",
+          "start": "2026-09-01",
+          "end": "2026-10-01",
+          "dimension": "none",
+          "city": null,
+          "cities": null,
+          "end_inclusive": false
+        },
+        "stage": "clarify",
+        "actual": null,
+        "expected": 1239320,
+        "error": "未得到结果（stage=clarify）：请补充明确依据：[metric]"
+      }
+    },
+    {
+      "case_id": "avg_price_2026_09",
+      "passed": true,
+      "latency_ms": 2761.4,
+      "detail": {
+        "category": "ratio_metric",
+        "question": "2026 年 9 月客单价是多少",
+        "pred_sql": null,
+        "plan": {
+          "metric": "avg_order_amount",
+          "start": "2026-09-01",
+          "end": "2026-10-01",
+          "dimension": "none",
+          "city": null,
+          "cities": null,
+          "end_inclusive": false
+        },
+        "stage": "done",
+        "actual": 13.44,
+        "expected": 13.44,
+        "error": "用户明确询问2026年9月客单价，客单价口径为成交额除以完成单数，按订单日期归属；时间范围为2026-09-01至2026-09-30，无分组、无城市筛选。"
+      }
+    },
+    {
+      "case_id": "cancel_rate_2026_09",
+      "passed": false,
+      "latency_ms": 3474.4,
+      "detail": {
+        "category": "ratio_metric",
+        "question": "2026 年 9 月应答后取消率是多少",
+        "pred_sql": null,
+        "plan": {
+          "metric": "cancel_rate",
+          "start": "2026-09-01",
+          "end": "2026-09-30",
+          "dimension": "none",
+          "city": null,
+          "cities": null,
+          "end_inclusive": true
+        },
+        "stage": "reject",
+        "actual": null,
+        "expected": 0.125,
+        "error": "未得到结果（stage=reject）：所选表未知或缺少必要业务表"
+      }
+    },
+    {
+      "case_id": "gmv_2026_08",
+      "passed": true,
+      "latency_ms": 7374.0,
+      "detail": {
+        "category": "single_metric",
+        "question": "2026 年 8 月成交额是多少",
+        "pred_sql": null,
+        "plan": {
+          "metric": "gmv",
+          "start": "2026-08-01",
+          "end": "2026-09-01",
+          "dimension": "none",
+          "city": null,
+          "cities": null,
+          "end_inclusive": false
+        },
+        "stage": "done",
+        "actual": 18419659.610000007,
+        "expected": 18419659.61,
+        "error": "用户明确询问“成交额”，对应目录指标gmv（已完成订单司机侧金额合计，取消与退款不计入）；“2026年8月”为完整自然月范围2026-08-01至2026-08-31（含末日）；未指定分组与城市，故dimension=none、city与cities均为null。"
+      }
+    },
+    {
+      "case_id": "gmv_2026_10",
+      "passed": true,
+      "latency_ms": 3165.4,
+      "detail": {
+        "category": "single_metric",
+        "question": "2026 年 10 月成交额是多少",
+        "pred_sql": null,
+        "plan": {
+          "metric": "gmv",
+          "start": "2026-10-01",
+          "end": "2026-11-01",
+          "dimension": "none",
+          "city": null,
+          "cities": null,
+          "end_inclusive": false
+        },
+        "stage": "done",
+        "actual": 5149240.100000001,
+        "expected": 5149240.1,
+        "error": "用户明确询问2026年10月的成交额，按目录口径，成交额即gmv，指已完成订单的司机侧金额合计，按订单日期归属，取消与退款不计入；时间范围为2026-10-01至2026-10-31（含末日），不分组，无城市筛选。"
+      }
+    },
+    {
+      "case_id": "cancel_rate_2026_10",
+      "passed": false,
+      "latency_ms": 3880.1,
+      "detail": {
+        "category": "ratio_metric",
+        "question": "2026 年 10 月应答后取消率是多少",
+        "pred_sql": null,
+        "plan": {
+          "metric": "cancel_rate",
+          "start": "2026-10-01",
+          "end": "2026-10-09",
+          "dimension": "none",
+          "city": null,
+          "cities": null,
+          "end_inclusive": false
+        },
+        "stage": "clarify",
+        "actual": null,
+        "expected": 0.137,
+        "error": "未得到结果（stage=clarify）：请补充明确依据：[date]"
+      }
+    },
+    {
+      "case_id": "coupon_buyers_2026_09",
+      "passed": false,
+      "latency_ms": 2961.8,
+      "detail": {
+        "category": "coupon_metric",
+        "question": "2026 年 9 月购卡人数是多少",
+        "pred_sql": null,
+        "plan": {
+          "metric": "coupon_issued",
+          "start": "2026-09-01",
+          "end": "2026-09-30",
+          "dimension": "none",
+          "city": null,
+          "cities": null,
+          "end_inclusive": true
+        },
+        "stage": "reject",
+        "actual": null,
+        "expected": 45479,
+        "error": "未得到结果（stage=reject）：所选表未知或缺少必要业务表"
+      }
+    },
+    {
+      "case_id": "coupon_redeem_rate_2026_09",
+      "passed": false,
+      "latency_ms": 5591.6,
+      "detail": {
+        "category": "coupon_metric",
+        "question": "2026 年 9 月卡券核销率是多少",
+        "pred_sql": null,
+        "plan": {
+          "metric": "redemption_rate",
+          "start": "2026-09-01",
+          "end": "2026-09-30",
+          "dimension": "none",
+          "city": null,
+          "cities": null,
+          "end_inclusive": true
+        },
+        "stage": "reject",
+        "actual": null,
+        "expected": 1.1199,
+        "error": "未得到结果（stage=reject）：所选表未知或缺少必要业务表"
+      }
+    },
+    {
+      "case_id": "active_coupon_drivers_2026_09",
+      "passed": false,
+      "latency_ms": 6221.2,
+      "detail": {
+        "category": "driver_metric",
+        "question": "2026 年 9 月有多少购卡司机",
+        "pred_sql": null,
+        "plan": {
+          "metric": "active_drivers",
+          "start": "2026-09-01",
+          "end": "2026-09-30",
+          "dimension": "none",
+          "city": null,
+          "cities": null,
+          "end_inclusive": true
+        },
+        "stage": "reject",
+        "actual": null,
+        "expected": 4426,
+        "error": "未得到结果（stage=reject）：所选表未知或缺少必要业务表"
+      }
+    }
+  ],
+  "source_artifact": "/Users/sprayming/Documents/Trae-CN/temp_20261116_01/Courses/ride-nl2sql-java/eval/nl2sql/reports/latest_e2e.json",
+  "git_rev": null,
+  "data_assets": [
+    {
+      "name": "ride_nl2sql",
+      "version": "v3",
+      "sha256": "2e339952939a5056",
+      "role": "evaluation_set"
+    }
+  ]
+}

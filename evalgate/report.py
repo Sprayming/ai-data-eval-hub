@@ -10,12 +10,14 @@ import html
 from datetime import datetime
 from pathlib import Path
 
-from evalhub.gate import MetricDelta
+from evalgate.gate import MetricDelta
 
 STATUS_COLOR = {
     "ok": "#6b7280",
     "improved": "#0f766e",
     "regressed": "#b91c1c",
+    "missing": "#b91c1c",
+    "unproduced": "#b91c1c",
     "skipped": "#9ca3af",
 }
 
@@ -179,7 +181,7 @@ def write(
 def render_trend(suite: str, records: list[dict]) -> str:
     """把多次运行渲染成指标走势表（CLI 用，不引图表库）。"""
     if not records:
-        return f"{suite}: 还没有历史记录（跑一次 evalhub run 后自动累积）"
+        return f"{suite}: 还没有历史记录（跑一次 evalgate run 后自动累积）"
 
     metrics = sorted({name for record in records for name in (record.get("metrics") or {})})
     header = f"{'METRIC':<22}" + "".join(f"{'#' + str(i + 1):>10}" for i in range(len(records)))

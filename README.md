@@ -1,12 +1,12 @@
-# AI Platform · 轻量级数据中台与评测中台
+# AI Platform · 轻量级数据中台与评测门禁
 
 把多个独立 AI 项目之间的两件事收口：**数据可信**、**效果可信**。datahub 管数据资产、
-版本、质量与指标口径；evalhub 管评测产物、实验血缘、基线门禁与趋势。
+版本、质量与指标口径；evalgate 管评测产物、实验血缘、基线门禁与趋势。
 
 ```bash
-evalhub run --all        # 先严格校验数据，再跑三个项目并出汇总报告
-evalhub gate --all       # 指标退化/指标消失/数据集变更则退出码 1（CI 用）
-evalhub trend            # 最近若干次运行的指标走势（读 history/，不跑评测）
+evalgate run --all        # 先严格校验数据，再跑三个项目并出汇总报告
+evalgate gate --all       # 指标退化/指标消失/数据集变更则退出码 1（CI 用）
+evalgate trend            # 最近若干次运行的指标走势（读 history/，不跑评测）
 
 datahub list             # 登记了哪些数据资产
 datahub verify --all     # 数据源 vs 快照，检查漂移（内容更新仅提示）
@@ -35,7 +35,7 @@ datahub metrics reconcile # 口径 SQL 在快照上跑数，与基准值对账�
                      │                              │
                      ▼                              ▼
    ┌──────────────────────────┐      ┌──────────────────────────────┐
-   │ evalhub（评测中台）       │      │ datahub（数据中台）            │
+   │ evalgate（评测门禁）       │      │ datahub（数据中台）            │
    │                          │      │                              │
    │ adapters 翻译各项目产物    │      │ manifests/  资产与消费关系     │
    │ run        前置校验+评测  │      │ snapshot/   内容哈希 + 快照    │
@@ -69,7 +69,7 @@ datahub metrics reconcile # 口径 SQL 在快照上跑数，与基准值对账�
 
 ```
 contracts/                 三个契约
-evalhub/                   评测中台
+evalgate/                   评测门禁
   adapters/                driver_intent · rag_ragas · ride_nl2sql
   cli.py                   前置校验、资产血缘、实验配置、run/gate/trend
   gate.py  report.py  registry.py  schema.py
@@ -102,15 +102,15 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m datahub.cli verify --all --strict
 .venv/bin/python -m datahub.cli metrics show redemption_rate
 
-# 评测中台：run 会自动再做一次前置校验，失败则不执行任何套件
-.venv/bin/python -m evalhub.cli run --all
-.venv/bin/python -m evalhub.cli gate --all
+# 评测门禁：run 会自动再做一次前置校验，失败则不执行任何套件
+.venv/bin/python -m evalgate.cli run --all
+.venv/bin/python -m evalgate.cli gate --all
 ```
 
-## 评测中台：统一产物，不统一执行
+## 评测门禁：统一产物，不统一执行
 
 三套评测的执行逻辑完全不同（规则分类器 / RAGAS 采样 / SQL 执行结果比对），
-强行统一执行是灾难；但它们的**产物**可以统一。所以 evalhub 只认
+强行统一执行是灾难；但它们的**产物**可以统一。所以 evalgate 只认
 「命令 + 产物 + adapter」，换评测实现不用改框架。
 
 `suites.yaml` 里 `command` 为空时只读既有产物，非空时先跑命令再生产物——
@@ -145,13 +145,30 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 | 指标退化超过 `\|基线值\| × tolerance` | **regressed** | 唯一的阈值来源，不给每个指标单独配容差 |
 | 指标键**消失** | **missing** | 适配器不再产出，只遍历本次指标的实现会静默放行 |
 | 指标值为 `null` | skipped | 本次确实没算（如 ride 的 `gold_only` 模式），不误判为 0 |
+| 指标值为 `null` 但声明了 `required_non_null` | **unproduced** | 真实评测没跑起来，不能当成「跳过」放行 |
 | 数据集指纹/版本变化 | **dataset_changed** | 换数据后的涨跌不能归因于代码；`--allow-dataset-change` 降级为提示 |
+
+`suites.yaml` 里可以用 `required_non_null` 声明「发布门禁必须有值」的指标。当前只有
+`ride.nl2sql_e2e` 使用它：`execution_accuracy` 为空说明模型没真正跑起来，必须拦截。
 
 另外基线里记着 `git_rev`，与本次不同时只提示 `stale_baseline`，不拦截——正常迭代必然不同，
 但拿三个月前的基线卡今天的代码，结论需要人看一眼。
 
 实测：把 accuracy 从 0.9821 改到 0.9018，`gate` 返回 `regressed` 且退出码 1；
 把某指标的键删掉，返回 `missing` 且退出码 1。
+
+### gold_only 与 end_to_end：同一份题库的两种测法
+
+| 模式 | 跑什么 | 回答什么问题 | 需要模型 |
+|---|---|---|---|
+| `ride.nl2sql` | 题目自带的标准 SQL | 题库和当前数据是否仍然自洽 | 否 |
+| `ride.nl2sql_e2e` | 调用 Java 服务，由模型产出计划并执行 | 模型答得对不对 | 是 |
+
+`gold_only` 的 `execution_accuracy` 恒为 `null`（本来就没跑模型），所以它在门禁里是
+`skipped`；`end_to_end` 下该指标才有值，并且被 `required_non_null` 强制要求非空。
+
+端到端脚本的退出码只表示「这一轮评测有没有跑完」，不表示「分数是否达标」——否则中台
+永远读不到失败产物，也就无法记录和拦截退化。达标判定统一交给 `gate`。
 
 ### 历史与趋势：不重跑评测也能复现门禁
 
@@ -162,7 +179,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
  "dataset_sha256":"53b0679aba7ac94c","metrics":{"accuracy":0.9821,"macro_f1":0.9813}}
 ```
 
-`evalhub trend` 直接读它打印走势；`evalhub gate --from-history` 把最后一行当成
+`evalgate trend` 直接读它打印走势；`evalgate gate --from-history` 把最后一行当成
 「本次运行」，配合入库的 baselines 就能在 CI 里判定，不用重新跑三个项目。
 
 为什么 history 入库、reports 不入库：reports 是含逐条样本的完整产物，可重建；
@@ -204,7 +221,7 @@ table:sha256(rows) → 再对全部表求一次 dataset_sha256
 | 违反 `min_cases` / `non_empty_tables` | 不检查 | **error** |
 | SQL 对账失败或偏离 `expected` | 不检查 | **error** |
 
-`evalhub run` 在任何套件命令执行前自动做 strict 校验；套件命令结束后还会再算一次
+`evalgate run` 在任何套件命令执行前自动做 strict 校验；套件命令结束后还会再算一次
 实际输入指纹，防止评测脚本重建数据库时悄悄换数据。
 
 ### 4. metrics.yaml —— 口径字典
@@ -260,13 +277,14 @@ table:sha256(rows) → 再对全部表求一次 dataset_sha256
 |---|---|---|---|
 | `driver.intent` | driver-coupon-refund-agent | 56 条意图样本 | accuracy / macro-F1 / p95 |
 | `rag.ragas` | rag-knowledge-base | 31 条金标问答 | faithfulness / answer_relevancy / context_precision / context_recall |
-| `ride.nl2sql` | ride-hailing-analytics-system | 22 条 NL2SQL | gold_pass_rate / execution_accuracy / semantic_accuracy / semantic_coverage |
+| `ride.nl2sql` | ride-nl2sql-java | 10 条 NL2SQL | gold_pass_rate / execution_accuracy / semantic_accuracy / semantic_coverage |
+| `ride.nl2sql_e2e` | ride-nl2sql-java | 10 条 NL2SQL | 同上，但调用真实服务与模型，`execution_accuracy` 必须非空 |
 
 | 数据资产 | 类型 | 规模 | 用途 |
 |---|---|---|---|
 | `ride_ops` | sqlite | 5 表 / seed 42 | 业务指标 SQL 对账 |
 | `ride_eval_ops` | sqlite v2 | 5 表 / seed 42 + 固定参考时间 | NL2SQL 实际执行库 |
-| `ride_nl2sql` | file v2 | 22 条 | NL2SQL 题目与 gold SQL |
+| `ride_nl2sql` | file v3 | 10 条 | NL2SQL 题目与 gold SQL |
 | `rag_wiki` | sqlite | 3 表 | RAG 知识库输入 |
 | `driver_intent_cases` | file | 56 条 | 意图识别题目集 |
 | `rag_golden` | file | 31 条 | RAG 金标题目集 |

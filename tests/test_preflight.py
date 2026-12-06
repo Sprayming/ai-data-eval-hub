@@ -84,7 +84,8 @@ def test_every_repo_suite_has_exactly_one_evaluation_set():
         assert roles[0] == "evaluation_set"
 
 
-def test_ride_evaluation_database_is_not_business_metrics_database():
+def test_ride_ops_dataset_is_self_hosted():
     assets = manifest_mod.load_all()
-    assert assets["ride_eval_ops"]["source"] == "data/eval_nl2sql.db"
-    assert assets["ride_ops"]["source"] == "data/ride_hailing.db"
+    assert assets["ride_ops"]["source"] == "datasets/ride_ops/ride_ops.db"
+    # Java 问数的执行库是中台 MySQL，不再是独立 SQLite 评测库
+    assert "ride_eval_ops" not in assets

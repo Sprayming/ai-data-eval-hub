@@ -1,13 +1,13 @@
-"""evalhub 命令行入口。
+"""evalgate 命令行入口。
 
-    evalhub run --all                     跑全部套件，出汇总报告
-    evalhub run --suite driver.intent     只跑一个套件
-    evalhub run --all --update-baseline   跑完顺手把本次设为新基线
-    evalhub compare <基线run_id> <新run_id>
-    evalhub gate                          按基线判定，退化则退出码 1
-    evalhub trend                         看最近若干次运行的指标走势
+    evalgate run --all                     跑全部套件，出汇总报告
+    evalgate run --suite driver.intent     只跑一个套件
+    evalgate run --all --update-baseline   跑完顺手把本次设为新基线
+    evalgate compare <基线run_id> <新run_id>
+    evalgate gate                          按基线判定，退化则退出码 1
+    evalgate trend                         看最近若干次运行的指标走势
 
-设计要点：evalhub 不知道任何项目的内部实现，只知道 suites.yaml 里的
+设计要点：evalgate 不知道任何项目的内部实现，只知道 suites.yaml 里的
 「命令 + 产物 + adapter」。所以换评测实现不需要动这里。
 """
 
@@ -24,8 +24,8 @@ import yaml
 from datahub import manifest as dataset_manifest
 from datahub import preflight as dataset_preflight
 from datahub import snapshot as dataset_snapshot
-from evalhub import adapters, gate as gate_mod, registry, report
-from evalhub.schema import ContractError, validate_run
+from evalgate import adapters, gate as gate_mod, registry, report
+from evalgate.schema import ContractError, validate_run
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -47,6 +47,14 @@ def make_run_id(suite: str) -> str:
 def _required_metrics(suites: dict, names: list[str]) -> dict[str, list[str]]:
     """取各套件声明必须产出的指标；未声明就是空列表（退化为按并集比对）。"""
     return {name: list((suites.get(name) or {}).get("required_metrics") or []) for name in names}
+
+
+def _required_non_null(suites: dict, names: list[str]) -> dict[str, list[str]]:
+    """取各套件声明必须有非空值的指标；用于拦截「真实评测没跑起来」。"""
+    return {
+        name: list((suites.get(name) or {}).get("required_non_null") or [])
+        for name in names
+    }
 
 
 def git_rev(project: Path) -> str | None:
@@ -98,6 +106,18 @@ def _state_fingerprint(state: dict) -> str:
     return state.get("dataset_sha256") or state.get("sha256") or ""
 
 
+def _same_fingerprint(left: str, right: str) -> bool:
+    """比较两个指纹：注册表用 16 位前缀，项目报告可能写完整 64 位。
+
+    短的一方必须是长的一方的前缀，且短指纹不能短到失去区分度。
+    """
+    left, right = (left or "").lower(), (right or "").lower()
+    if not left or not right:
+        return True
+    short, long = sorted((left, right), key=len)
+    return len(short) >= 8 and long.startswith(short)
+
+
 def _attach_lineage(run: dict, suite: str, cfg: dict, provider: str | None = None) -> None:
     """把 adapter 产物接到注册表，并固化数据资产与实验配置。"""
     registered = dataset_manifest.for_suite(suite)
@@ -138,7 +158,7 @@ def _attach_lineage(run: dict, suite: str, cfg: dict, provider: str | None = Non
             f"{suite} 主数据集不一致：报告={dataset.get('name')}，注册表={evaluation_name}"
         )
     raw_sha = dataset.get("sha256") or ""
-    if raw_sha and raw_sha not in {evaluation_sha, evaluation_sha[:12]}:
+    if not _same_fingerprint(raw_sha, evaluation_sha):
         raise ValueError(
             f"{suite} 评测集指纹不一致：报告={raw_sha}，注册表={evaluation_sha}"
         )
@@ -186,6 +206,8 @@ def run_suite(name: str, cfg: dict, provider: str | None = None) -> dict:
     options = dict(cfg.get("options") or {})
     # adapter 可能需要读项目内其它文件（比如金标集算数据集指纹）
     options.setdefault("project_path", str(project))
+    # 一个项目可能有多个套件（如 gold_only 与 end_to_end），套件名由注册表决定
+    options["suite"] = name
     if provider:
         options["provider"] = provider
 
@@ -231,6 +253,7 @@ def cmd_run(args) -> int:
         args.tolerance,
         required=_required_metrics(suites, names),
         allow_dataset_change=args.allow_dataset_change,
+        required_non_null=_required_non_null(suites, names),
     )
     if result.rows:
         print()
@@ -288,6 +311,7 @@ def cmd_gate(args) -> int:
         args.tolerance,
         required=_required_metrics(suites, names),
         allow_dataset_change=args.allow_dataset_change,
+        required_non_null=_required_non_null(suites, names),
     )
     if not result.rows:
         print("没有可比对的基线，门禁跳过")
@@ -340,7 +364,7 @@ def _run_from_history(suite: str, baseline: dict) -> dict | None:
 def cmd_trend(args) -> int:
     names = args.suite or sorted(path.stem for path in registry.HISTORY_DIR.glob("*.jsonl"))
     if not names:
-        print("还没有任何历史记录：先跑一次 evalhub run")
+        print("还没有任何历史记录：先跑一次 evalgate run")
         return 0
 
     unknown = [name for name in names if name not in load_suites()]
@@ -356,7 +380,7 @@ def cmd_trend(args) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="evalhub", description="跨项目评测汇总与回归门禁")
+    parser = argparse.ArgumentParser(prog="evalgate", description="跨项目评测汇总与回归门禁")
     sub = parser.add_subparsers(dest="command", required=True)
 
     run = sub.add_parser("run", help="运行套件并生成报告")

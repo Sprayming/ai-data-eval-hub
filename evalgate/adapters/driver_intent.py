@@ -13,7 +13,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from evalhub.schema import metric
+from evalgate.schema import metric
 
 SUITE = "driver.intent"
 PROJECT = "driver-coupon-refund-agent"

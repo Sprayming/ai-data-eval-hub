@@ -1,11 +1,13 @@
-"""ride NL2SQL 套件：把 eval/nl2sql 的报告翻译成统一产物。
+"""ride NL2SQL 套件：把 ride-nl2sql-java 的报告翻译成统一产物。
 
-原始报告由 `eval/nl2sql/run_eval.py --json-out` 写出，两种模式：
-- gold_only：只校验 gold SQL 本身（无需 LLM key，CI 可跑）
-- with_llm：额外产出 execution_accuracy（生成 SQL 与 gold 的执行结果集比对）
+原始报告由 `eval/nl2sql/run_eval.py`（gold_only）或
+`eval/nl2sql/run_e2e_eval.py`（end_to_end）写出，两种模式产物字段一致：
 
-两种模式的指标集合不同，统一产物里用 value=null 表示「本次未产出」，
-而不是让字段消失——这样跨模式对比时不会误判为「指标退化为 0」。
+- gold_only：只执行题目自带的标准 SQL，衡量题库健康度，不需要 LLM；
+- end_to_end：调用真实 Java 服务，由模型产出语义计划并执行，衡量模型准确率。
+
+end_to_end 下 execution_accuracy / semantic_accuracy / semantic_coverage 才有值；
+gold_only 下统一用 value=null 保留键位，避免跨模式对比时误判为「指标退化为 0」。
 """
 
 from __future__ import annotations
@@ -13,14 +15,20 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from evalhub.schema import metric
+from evalgate.schema import metric
 
 SUITE = "ride.nl2sql"
-PROJECT = "ride-hailing-analytics-system"
+PROJECT = "ride-nl2sql-java"
 
 
 def adapt(artifact: str | Path, options: dict | None = None) -> dict:
-    """读取 ride 的评测报告，产出统一 EvalRun dict。"""
+    """读取 ride 的评测报告，产出统一 EvalRun dict。
+
+    同一个项目有 gold_only 与 end_to_end 两个套件，套件名由 suites.yaml 通过
+    options["suite"] 传入；缺省时才回落到 gold_only 的 SUITE。
+    """
+    options = options or {}
+    suite = options.get("suite") or SUITE
     path = Path(artifact)
     raw = json.loads(path.read_text(encoding="utf-8"))
 
@@ -36,11 +44,17 @@ def adapt(artifact: str | Path, options: dict | None = None) -> dict:
         {
             "case_id": item.get("case_id", ""),
             "passed": bool(item.get("passed")),
+            "latency_ms": item.get("latency_ms"),
             "detail": {
                 "category": item.get("category"),
                 "question": item.get("question"),
+                # gold_only 记录 pred_sql（当前恒为 null），end_to_end 记录模型产出的语义计划
                 "pred_sql": item.get("pred_sql"),
-                "error": item.get("error"),
+                "plan": item.get("plan"),
+                "stage": item.get("stage"),
+                "actual": item.get("actual"),
+                "expected": item.get("expected"),
+                "error": item.get("error") or item.get("reason"),
             },
         }
         for item in raw.get("cases", [])
@@ -50,7 +64,7 @@ def adapt(artifact: str | Path, options: dict | None = None) -> dict:
     dataset = raw.get("dataset") or {}
     return {
         "run_id": "",
-        "suite": SUITE,
+        "suite": suite,
         "project": PROJECT,
         "generated_at": raw.get("generated_at", ""),
         "mode": raw.get("mode", "gold_only"),

@@ -20,7 +20,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from evalhub.schema import metric
+from evalgate.schema import metric
 
 SUITE = "rag.ragas"
 PROJECT = "rag-knowledge-base"

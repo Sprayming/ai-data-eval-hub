@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from evalhub.adapters import driver_intent, ride_nl2sql
-from evalhub.schema import ContractError, validate_run
+from evalgate.adapters import driver_intent, ride_nl2sql
+from evalgate.schema import ContractError, validate_run
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
@@ -59,6 +59,33 @@ def test_ride_adapter_per_case_records_failures():
     run = ride_nl2sql.adapt(FIXTURES / "ride_report.json")
     failed = [c for c in run["per_case"] if not c["passed"]]
     assert [c["case_id"] for c in failed] == ["Q09"]
+
+
+def test_ride_e2e_adapter_keeps_trace_for_diagnosis():
+    """真实端到端模式要保留语义计划、状态机轨迹和实际结果，否则无法归因。"""
+    run = ride_nl2sql.adapt(FIXTURES / "ride_e2e_report.json")
+    run["run_id"] = "20261203T000000-ride.nl2sql_e2e"
+    validate_run(run)
+
+    assert run["mode"] == "end_to_end"
+    assert run["metrics"]["execution_accuracy"]["value"] == pytest.approx(0.5)
+    assert run["metrics"]["semantic_coverage"]["value"] == pytest.approx(1.0)
+    assert run["model"] == "deepseek-ai/DeepSeek-V4.1-Flash"
+
+    failed = [c for c in run["per_case"] if not c["passed"]]
+    assert [c["case_id"] for c in failed] == ["coupon_buyers_2026_09"]
+    detail = failed[0]["detail"]
+    assert detail["stage"] == "reject"
+    assert detail["plan"]["metric"] == "coupon_issued"
+    assert "必要业务表" in detail["error"]
+    assert failed[0]["latency_ms"] == pytest.approx(2900.0)
+
+
+def test_ride_adapter_suite_can_be_overridden():
+    """同一项目两个套件共用 adapter 时，套件名必须由注册表决定，不能写死。"""
+    run = ride_nl2sql.adapt(FIXTURES / "ride_e2e_report.json", {"suite": "ride.nl2sql_e2e"})
+    assert run["suite"] == "ride.nl2sql_e2e"
+    assert ride_nl2sql.adapt(FIXTURES / "ride_report.json")["suite"] == "ride.nl2sql"
 
 
 def test_contract_rejects_missing_suite():

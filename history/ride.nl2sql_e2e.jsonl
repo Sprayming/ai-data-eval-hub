@@ -1,0 +1,1 @@
+{"run_id": "20261203T004420-ride.nl2sql_e2e", "generated_at": "2026-12-03T00:43:47.967447+00:00", "git_rev": null, "mode": "end_to_end", "dataset_sha256": "2e339952939a5056", "metrics": {"gold_pass_rate": 1.0, "execution_accuracy": 0.4, "semantic_accuracy": 1.0, "semantic_coverage": 0.4}}

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/Sprayming/ai-data-eval-hub/contracts/eval_run.schema.json",
+  "$id": "https://github.com/Sprayming/ai-data-eval-gate/contracts/eval_run.schema.json",
   "title": "EvalRun",
   "description": "一次评测运行的统一产物。三个项目（driver / rag / ride）各自的 adapter 都翻译成这个结构，下游的基线对比、门禁与报告只认它。",
   "type": "object",
@@ -9,8 +9,8 @@
   "properties": {
     "run_id": {
       "type": "string",
-      "description": "全局唯一，约定 <UTC 时间戳>-<suite>",
-      "pattern": "^[0-9T:\\-]+-[a-z0-9.]+$"
+      "description": "全局唯一，约定 <UTC 时间戳>-<suite>；suite 可含下划线，因此这里允许 _",
+      "pattern": "^[0-9T:\\-]+-[a-z0-9._]+$"
     },
     "suite": {
       "type": "string",

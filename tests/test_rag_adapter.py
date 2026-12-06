@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from evalhub.adapters import rag_ragas
-from evalhub.schema import validate_run
+from evalgate.adapters import rag_ragas
+from evalgate.schema import validate_run
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 OPTIONS = {"dataset": "golden_set.json", "project_path": str(FIXTURES)}

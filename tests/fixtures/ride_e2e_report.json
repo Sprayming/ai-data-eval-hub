@@ -1,0 +1,53 @@
+{
+  "generated_at": "2026-12-03T00:00:00+00:00",
+  "mode": "end_to_end",
+  "dataset": {
+    "name": "ride_nl2sql",
+    "version": "v3",
+    "sha256": "2e339952939a5056",
+    "cases": 2
+  },
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash",
+  "config": {
+    "base_url": "http://127.0.0.1:8080",
+    "timeout_seconds": 120.0,
+    "gold_check": true,
+    "limit": 0
+  },
+  "metrics": {
+    "gold_pass_rate": 1.0,
+    "execution_accuracy": 0.5,
+    "semantic_accuracy": 0.5,
+    "semantic_coverage": 1.0
+  },
+  "cases": [
+    {
+      "case_id": "gmv_2026_09",
+      "category": "single_metric",
+      "question": "2026 年 9 月成交额是多少",
+      "passed": true,
+      "stage": "done",
+      "reason": "用户明确询问成交额",
+      "steps": ["confirm", "done"],
+      "plan": {"metric": "gmv", "start": "2026-09-01", "end": "2026-10-01", "dimension": "none"},
+      "actual": 16655291.84,
+      "expected": 16655291.84,
+      "latency_ms": 3200.5,
+      "error": null
+    },
+    {
+      "case_id": "coupon_buyers_2026_09",
+      "category": "coupon_metric",
+      "question": "2026 年 9 月购卡人数是多少",
+      "passed": false,
+      "stage": "reject",
+      "reason": "所选表未知或缺少必要业务表",
+      "steps": ["reject"],
+      "plan": {"metric": "coupon_issued", "start": "2026-09-01", "end": "2026-09-30", "dimension": "none"},
+      "actual": null,
+      "expected": 45479,
+      "latency_ms": 2900.0,
+      "error": "未得到结果（stage=reject）：所选表未知或缺少必要业务表"
+    }
+  ]
+}

@@ -123,11 +123,16 @@ def compare_runs(
     current: dict,
     tolerance: float = 0.02,
     required_metrics: list[str] | None = None,
+    required_non_null: list[str] | None = None,
 ) -> list[MetricDelta]:
     """比较同套件的两次运行，返回逐指标结果。
 
     遍历「基线指标 ∪ 本次指标 ∪ 声明必须产出的指标」，而不是只遍历本次：
     只遍历本次会把「适配器不再产出某指标」误判成「没有退化」。
+
+    `required_non_null` 用于区分两种「没算」：
+    - 值为 null 且不在清单里：本次确实不产出（如 gold_only 模式），跳过；
+    - 值为 null 但在清单里：发布门禁要求它必须有值，判为 unproduced 并拦截。
     """
     suite = current.get("suite", baseline.get("suite", "?"))
     rows: list[MetricDelta] = []
@@ -135,7 +140,8 @@ def compare_runs(
     base_metrics = baseline.get("metrics") or {}
     cur_metrics = current.get("metrics") or {}
     required = list(required_metrics or [])
-    names = list(dict.fromkeys([*cur_metrics, *base_metrics, *required]))
+    must_have = set(required_non_null or [])
+    names = list(dict.fromkeys([*cur_metrics, *base_metrics, *required, *sorted(must_have)]))
 
     for name in names:
         cur = cur_metrics.get(name)
@@ -150,6 +156,12 @@ def compare_runs(
             continue
 
         cur_value = cur.get("value")
+        # 门禁要求必须有值却拿到 null，说明真实评测没跑起来，不能当成「跳过」
+        if cur_value is None and name in must_have:
+            rows.append(
+                MetricDelta(suite, name, base_value, None, None, None, False, "unproduced")
+            )
+            continue
         # 键存在但值为 null：本次未产出（如 ride 的 gold_only 模式），不误判
         if cur_value is None or base is None or base_value is None:
             rows.append(
@@ -180,6 +192,7 @@ def gate(
     tolerance: float = 0.02,
     required: dict[str, list[str]] | None = None,
     allow_dataset_change: bool = False,
+    required_non_null: dict[str, list[str]] | None = None,
 ) -> GateResult:
     """对一批运行做门禁判定。
 
@@ -189,11 +202,13 @@ def gate(
         tolerance: 相对容差（0.02 = 允许 2% 的相对退化）。
         required: suite -> 该套件必须产出的指标名。
         allow_dataset_change: 数据集变化时只提示、不拦截。
+        required_non_null: suite -> 必须有非空值的指标名；用于拦截「真实评测没跑起来」。
 
     Returns:
         GateResult：逐指标结果、整体是否通过、以及数据集/版本提示。
     """
     required = required or {}
+    required_non_null = required_non_null or {}
     result = GateResult()
     for run in runs:
         suite = run["suite"]
@@ -201,7 +216,9 @@ def gate(
         if baseline is None:
             continue
 
-        for row in compare_runs(baseline, run, tolerance, required.get(suite)):
+        for row in compare_runs(
+            baseline, run, tolerance, required.get(suite), required_non_null.get(suite)
+        ):
             result.rows.append(row)
             if not row.passed:
                 result.passed = False

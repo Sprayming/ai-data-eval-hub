@@ -1,8 +1,8 @@
 """历史与趋势测试：一行一次运行、方向取基线、数据指纹变化要提示。"""
 
-from evalhub import registry
-from evalhub.cli import _run_from_history
-from evalhub.report import render_trend
+from evalgate import registry
+from evalgate.cli import _run_from_history
+from evalgate.report import render_trend
 
 
 def _run(run_id: str, value: float, sha: str = "aaaa", **extra_metrics):

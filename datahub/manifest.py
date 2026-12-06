@@ -10,7 +10,7 @@ from pathlib import Path
 
 import yaml
 
-from evalhub.schema import validate
+from evalgate.schema import validate
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFESTS_DIR = ROOT / "manifests"

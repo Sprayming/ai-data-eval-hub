@@ -1,7 +1,7 @@
 """门禁判定测试：确认"退化会被拦、改进不会误伤、缺失指标不误判"。"""
 
-from evalhub.gate import compare_runs, gate
-from evalhub.report import render
+from evalgate.gate import compare_runs, gate
+from evalgate.report import render
 
 
 def _run(suite="driver.intent", **metrics):
@@ -108,6 +108,32 @@ def test_null_value_is_still_skipped_not_missing():
     result = gate([cur], {"driver.intent": base}, required={"driver.intent": ["execution_accuracy"]})
     assert result.passed is True
     assert result.rows[0].status == "skipped"
+
+
+def test_required_non_null_blocks_release_when_value_missing():
+    """真实评测没跑起来时 execution_accuracy 为 null，发布门禁必须拦住。"""
+    base = _run("ride.nl2sql_e2e", execution_accuracy=(0.68, True))
+    cur = _run("ride.nl2sql_e2e", execution_accuracy=(None, True))
+    result = gate(
+        [cur],
+        {"ride.nl2sql_e2e": base},
+        required_non_null={"ride.nl2sql_e2e": ["execution_accuracy"]},
+    )
+    assert result.passed is False
+    assert result.rows[0].status == "unproduced"
+    assert result.rows[0].passed is False
+
+
+def test_required_non_null_passes_when_value_present():
+    base = _run("ride.nl2sql_e2e", execution_accuracy=(0.50, True))
+    cur = _run("ride.nl2sql_e2e", execution_accuracy=(0.50, True))
+    result = gate(
+        [cur],
+        {"ride.nl2sql_e2e": base},
+        required_non_null={"ride.nl2sql_e2e": ["execution_accuracy"]},
+    )
+    assert result.passed is True
+    assert result.rows[0].status == "ok"
 
 
 # --- 数据集变更：换数据后的涨跌不能归因于代码 ---

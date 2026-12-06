@@ -143,7 +143,7 @@ def cmd_metrics(args) -> int:
 
 def _run_audit() -> int:
     """门禁指标 × 口径字典：每个进门禁的数都必须能说清怎么算的。"""
-    from evalhub import registry
+    from evalgate import registry
 
     baselines = registry.load_all_baselines()
     problems = metrics_mod.audit(baselines)

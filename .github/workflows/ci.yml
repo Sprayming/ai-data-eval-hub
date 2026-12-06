@@ -25,7 +25,7 @@ jobs:
 
       # 读入库的 baselines 与 history 最后一行做比对，不需要重新跑评测
       - name: 回归门禁（按历史最新一次）
-        run: python -m evalhub.cli gate --all --from-history
+        run: python -m evalgate.cli gate --all --from-history
 
       - name: 单元测试
         run: python -m pytest -q

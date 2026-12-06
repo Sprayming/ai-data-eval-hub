@@ -1,0 +1,77 @@
+{
+  "name": "ride_ops",
+  "version": "v2",
+  "kind": "sqlite",
+  "project": ".",
+  "source": "datasets/ride_ops/ride_ops.db",
+  "created_at": "2026-12-03T07:07:19",
+  "seed": 42,
+  "tables": {
+    "drivers": {
+      "rows": 60,
+      "columns": [
+        "id",
+        "name",
+        "phone",
+        "city",
+        "register_date",
+        "driver_level",
+        "status"
+      ],
+      "sha256": "8d8e0f05e62a0b1e"
+    },
+    "coupon_types": {
+      "rows": 7,
+      "columns": [
+        "id",
+        "name",
+        "face_value",
+        "min_order_amount",
+        "valid_days",
+        "category"
+      ],
+      "sha256": "d5997f0cacf4f392"
+    },
+    "coupons": {
+      "rows": 400,
+      "columns": [
+        "id",
+        "coupon_type_id",
+        "driver_id",
+        "issued_at",
+        "expired_at",
+        "status"
+      ],
+      "sha256": "d04d8b215523c9e2"
+    },
+    "orders": {
+      "rows": 800,
+      "columns": [
+        "id",
+        "driver_id",
+        "order_amount",
+        "coupon_id",
+        "discount_amount",
+        "final_amount",
+        "order_time",
+        "pickup_location",
+        "dropoff_location",
+        "distance_km",
+        "status"
+      ],
+      "sha256": "499693ac6678d72f"
+    },
+    "redemptions": {
+      "rows": 20,
+      "columns": [
+        "id",
+        "coupon_id",
+        "order_id",
+        "redeemed_at",
+        "amount"
+      ],
+      "sha256": "02a02f401932c3c7"
+    }
+  },
+  "dataset_sha256": "4c3a490d9d3f86ec"
+}

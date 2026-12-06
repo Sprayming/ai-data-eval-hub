@@ -145,7 +145,7 @@ def audit(baselines: dict[str, dict] | None = None) -> list[str]:
     门禁把改进判成退化，属于必须拦下的硬错误。
     """
     if baselines is None:
-        from evalhub import registry
+        from evalgate import registry
 
         baselines = registry.load_all_baselines()
 

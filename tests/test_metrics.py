@@ -112,7 +112,7 @@ def _baseline(suite: str, **metrics):
 
 def test_audit_passes_on_repo_data():
     """仓库里所有门禁指标都必须能追溯到口径定义。"""
-    from evalhub import registry
+    from evalgate import registry
 
     assert metrics_mod.audit(registry.load_all_baselines()) == []
 
