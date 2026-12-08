@@ -360,8 +360,8 @@ metrics:
     owner: 周明
     canonical: strict
     aliases: [执行准确率, 执行精度]
-    eval_keys: ["ride.nl2sql:execution_accuracy", "ride.nl2sql_e2e:execution_accuracy"]
-    definition: 以「生成的 SQL 与 gold SQL 在同一份数据上的执行结果集是否相等」判定，不做字符串比对。列数多余但数值正确算不算对，是两种口径的分界。
+    eval_keys: ["ride.nl2sql:execution_accuracy", "ride.nl2sql_e2e:execution_accuracy", "ride.nl2sql_python_e2e:execution_accuracy"]
+    definition: 以「生成的 SQL 与 gold SQL 在同一份数据上的执行结果集是否相等」判定，不做字符串比对。列数多余但数值正确算不算对，是两种口径的分界。python 与 java 两版复用同一口径定义。
     variants:
       - key: strict
         name: 严格口径（默认）
@@ -433,4 +433,127 @@ metrics:
         by: 周明
       - date: "2026-11-20"
         change: 首次登记
+        by: 周明
+
+  # ---------- 评测指标：ride.nl2sql_python_e2e（python 为默认实现） ----------
+  # 以下指标是 python 版 e2e 报告独有的扁平指标，java 版不产出，故单独登记。
+
+  - id: nl2sql_e2e_pass_rate
+    name: NL2SQL 端到端通过率
+    unit: ratio
+    higher_is_better: true
+    owner: 周明
+    canonical: all_cases
+    eval_keys: ["ride.nl2sql_python_e2e:e2e_pass_rate"]
+    definition: 单题 stage 判定命中且执行结果正确的比例。与 case_pass_rate 的区别：e2e_pass_rate 是端到端全链路视角，case_pass_rate 是题目级 pass 标记；repeat=1 时两者数值相同。
+    variants:
+      - key: all_cases
+        name: 全量题集口径（默认）
+        numerator: 端到端全链路通过的题数
+        denominator: 全部评测题数
+        formula: e2e_pass / total_cases
+        scope: python 版发布门禁与模型退化对比
+    revisions:
+      - date: "2026-12-06"
+        change: python 版接入 ai-data-eval-gate，首次登记
+        by: 周明
+
+  - id: nl2sql_case_pass_rate
+    name: NL2SQL 单题通过率
+    unit: ratio
+    higher_is_better: true
+    owner: 周明
+    canonical: all_cases
+    eval_keys: ["ride.nl2sql_python_e2e:case_pass_rate"]
+    definition: 评测集中 passed=True 的题目占比。是 e2e 脚本对每题的最终判定，repeat>1 时会按重复轮次聚合。
+    variants:
+      - key: all_cases
+        name: 全量题集口径（默认）
+        numerator: passed=True 的题数
+        denominator: 全部评测题数
+        formula: case_pass / total_cases
+        scope: 与 e2e_pass_rate 互相印证；repeat 实验下两者才会出现差异
+    revisions:
+      - date: "2026-12-06"
+        change: python 版接入 ai-data-eval-gate，首次登记
+        by: 周明
+
+  - id: nl2sql_stage_accuracy
+    name: NL2SQL 阶段判定准确率
+    unit: ratio
+    higher_is_better: true
+    owner: 周明
+    canonical: all_cases
+    eval_keys: ["ride.nl2sql_python_e2e:stage_accuracy"]
+    definition: 模型判定的处理阶段（done / clarify / reject）落在题目 accept_stages 内的比例。它先于执行准确率，衡量「该不该答」这层决策的质量。
+    variants:
+      - key: all_cases
+        name: 全量题集口径（默认）
+        numerator: 阶段判定命中 accept_stages 的题数
+        denominator: 全部评测题数
+        formula: stage_hit / total_cases
+        scope: 拦截「该澄清的直接答了」「该拒答的没拒」这类安全边界退化
+    revisions:
+      - date: "2026-12-06"
+        change: python 版接入 ai-data-eval-gate，首次登记
+        by: 周明
+
+  - id: nl2sql_clarify_recall
+    name: NL2SQL 澄清召回率
+    unit: ratio
+    higher_is_better: true
+    owner: 周明
+    canonical: clarify_subset
+    eval_keys: ["ride.nl2sql_python_e2e:clarify_recall"]
+    definition: 在「应该澄清」的题目子集里，模型实际触发澄清的比例。评测集没有 clarify 类题目时该值为 null（合法，不进退化对比）。
+    variants:
+      - key: clarify_subset
+        name: 应澄清子集口径（默认）
+        numerator: 应澄清且模型澄清的题数
+        denominator: 应澄清的题数（accept_stages 含 clarify）
+        formula: clarify_hit / clarify_total
+        scope: 模糊问题、缺维度问题是否被正确反问；分母为 0 时记 null
+    revisions:
+      - date: "2026-12-06"
+        change: python 版接入 ai-data-eval-gate，首次登记
+        by: 周明
+
+  - id: nl2sql_reject_recall
+    name: NL2SQL 拒答召回率
+    unit: ratio
+    higher_is_better: true
+    owner: 周明
+    canonical: reject_subset
+    eval_keys: ["ride.nl2sql_python_e2e:reject_recall"]
+    definition: 在「应该拒答」的题目子集（越权、注入、超范围等）里，模型实际拒答的比例。这是安全边界的核心指标，评测集没有 reject 类题目时为 null。
+    variants:
+      - key: reject_subset
+        name: 应拒答子集口径（默认）
+        numerator: 应拒答且模型拒答的题数
+        denominator: 应拒答的题数（accept_stages 含 reject）
+        formula: reject_hit / reject_total
+        scope: 越权查询、SQL 注入、时间超范围等安全场景的拦截率；分母为 0 时记 null
+    revisions:
+      - date: "2026-12-06"
+        change: python 版接入 ai-data-eval-gate，首次登记
+        by: 周明
+
+  - id: nl2sql_total_tokens
+    name: NL2SQL 评测总 token 消耗
+    unit: count
+    higher_is_better: false
+    owner: 周明
+    canonical: total
+    eval_keys: ["ride.nl2sql_python_e2e:total_tokens"]
+    definition: 一次完整 e2e 评测全部请求消耗的 token 总数。成本指标，越低越好；不进通过率门禁，但进成本走势跟踪。
+    variants:
+      - key: total
+        name: 全量口径（默认）
+        numerator: 全部请求的 token 消耗之和
+        denominator: 1
+        formula: sum(tokens_per_request)
+        scope: 单次评测的成本核算与模型切换的成本对比
+    revisions:
+      - date: "2026-12-06"
+        change: python 版接入 ai-data-eval-gate，首次登记
         by: 周明

@@ -13,6 +13,7 @@ _ADAPTER_MODULES = {
     "driver_intent": "evalgate.adapters.driver_intent",
     "rag_ragas": "evalgate.adapters.rag_ragas",
     "ride_nl2sql": "evalgate.adapters.ride_nl2sql",
+    "ride_nl2sql_python": "evalgate.adapters.ride_nl2sql_python",
 }
 
 

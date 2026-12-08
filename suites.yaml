@@ -61,3 +61,18 @@ suites:
     required_metrics: [gold_pass_rate, execution_accuracy, semantic_accuracy, semantic_coverage]
     required_non_null: [gold_pass_rate, execution_accuracy, semantic_coverage]
     options: {}
+
+  # python 版端到端评测：ride-nl2sql-python 为默认实现，调用运行中的 python 服务（:8001）。
+  # 需要服务已启动且配置模型 key；e2e 脚本会自动登录拿 token（默认 analyst 账号）。
+  # execution_accuracy 必须非空，否则说明模型没真正跑起来，门禁拦截。
+  ride.nl2sql_python_e2e:
+    project: ../ride-nl2sql-python
+    adapter: ride_nl2sql_python
+    artifact: eval/nl2sql/reports/e2e_latest.json
+    command: >-
+      .venv/bin/python eval/nl2sql/run_e2e_eval.py
+      --base-url http://127.0.0.1:8001
+      --json-out eval/nl2sql/reports/e2e_latest.json
+    required_metrics: [execution_accuracy, e2e_pass_rate, stage_accuracy]
+    required_non_null: [execution_accuracy]
+    options: {}

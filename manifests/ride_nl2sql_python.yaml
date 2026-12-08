@@ -1,0 +1,15 @@
+name: ride_nl2sql_python
+version: v2-enterprise
+project: ../ride-nl2sql-python
+kind: file
+source: eval/nl2sql/evaluation_set.json
+count_path: cases
+seed: null
+generator: null
+owner: 周明
+consumers:
+  - suite: ride.nl2sql_python_e2e
+    role: evaluation_set
+quality:
+  min_cases: 1
+notes: 35 条 NL2SQL 端到端评测集，面向 ride-nl2sql-python 语义模型与执行层。python 为默认实现版本，评测统一由 ai-data-eval-gate 调度与门禁。题目、期望或 gold 改动必须升 version。
