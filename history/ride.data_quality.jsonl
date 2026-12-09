@@ -1,0 +1,1 @@
+{"run_id": "20261209T054936-ride.data_quality", "generated_at": "2026-12-05T23:25:38", "git_rev": "daaf872", "mode": "quality_rules", "dataset_sha256": "", "metrics": {"pass_rate": 1.0, "failed_rules": 0, "block_failed": 0, "new_failures": 0, "rules_total": 27}}

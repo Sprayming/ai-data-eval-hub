@@ -1,0 +1,64 @@
+{
+  "run_id": "20261209T054936-ride.data_quality",
+  "suite": "ride.data_quality",
+  "project": "ride-data-platform",
+  "generated_at": "2026-12-05T23:25:38",
+  "mode": "quality_rules",
+  "dataset": {
+    "name": "ride_data_platform_dq",
+    "version": "daily",
+    "sha256": "",
+    "cases": 27
+  },
+  "model": null,
+  "experiment": {
+    "config": {
+      "partition": "2026-10-11",
+      "passed_rules": 27,
+      "baseline_rules": 1,
+      "adapter": "data_platform",
+      "artifact": "dashboard/reports/quality_latest.json",
+      "command": "",
+      "options": {}
+    }
+  },
+  "metrics": {
+    "pass_rate": {
+      "value": 1.0,
+      "higher_is_better": true
+    },
+    "failed_rules": {
+      "value": 0,
+      "higher_is_better": false
+    },
+    "block_failed": {
+      "value": 0,
+      "higher_is_better": false
+    },
+    "new_failures": {
+      "value": 0,
+      "higher_is_better": false
+    },
+    "rules_total": {
+      "value": 27,
+      "higher_is_better": true
+    }
+  },
+  "per_case": [
+    {
+      "case_id": "dwd_bill_recon.BILL_DUP_BATCH",
+      "passed": true,
+      "detail": {
+        "table": "dwd_bill_recon",
+        "rule": "BILL_DUP_BATCH",
+        "level": "info",
+        "value": 40.0,
+        "detail": "同品牌同城同日多批次（增量+非增量，属源结构，仅记录）",
+        "owner_job": "real_dwd_build_dt",
+        "suggestion": "多批次属源结构（增量+非增量），按批次 SUM 已兼容，作为已知基线记录"
+      }
+    }
+  ],
+  "source_artifact": "/Users/sprayming/Documents/Trae-CN/temp_20261116_01/Courses/ride-data-platform/dashboard/reports/quality_latest.json",
+  "git_rev": "daaf872"
+}

@@ -1,0 +1,41 @@
+{
+  "dt": "2026-10-11",
+  "generated_at": "2026-12-05T23:25:38",
+  "summary": {
+    "rules": 27,
+    "passed": 26,
+    "failed": 1,
+    "block_failed": 0,
+    "warn_failed": 1,
+    "new_failures": 1,
+    "baseline_failures": 1,
+    "pass_rate": 0.963
+  },
+  "failed_tables": ["dwd_coupon_day"],
+  "alerts": [
+    {
+      "level": "warn",
+      "table": "dwd_coupon_day",
+      "rule": "DUP_BATCH",
+      "value": 12.0,
+      "detail": "同城同日出现 3 个批次",
+      "owner_job": "real_dwd_build_dt",
+      "suggestion": "确认是否源端补数"
+    }
+  ],
+  "baseline": [
+    {
+      "level": "info",
+      "table": "dwd_bill_recon",
+      "rule": "BILL_DUP_BATCH",
+      "value": 40.0,
+      "detail": "多批次属源结构",
+      "owner_job": "real_dwd_build_dt",
+      "suggestion": "作为已知基线记录",
+      "reason": "常态记录，不计入失败"
+    }
+  ],
+  "trend": [
+    {"dt": "2026-10-11", "failed": 1, "block_failed": 0, "baseline_failed": 1}
+  ]
+}

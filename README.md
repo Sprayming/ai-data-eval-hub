@@ -54,13 +54,14 @@ evalgate trend            # 最近若干次运行的指标走势（读 history/�
 | `ride.nl2sql` | ride-nl2sql-java | 10 条 NL2SQL | gold_pass_rate / execution_accuracy / semantic_accuracy / semantic_coverage |
 | `ride.nl2sql_e2e` | ride-nl2sql-java | 同上 | 同上，但调用真实服务与模型，`execution_accuracy` 必须非空 |
 | `ride.nl2sql_python_e2e` | ride-nl2sql-python | 同上 | execution_accuracy / e2e_pass_rate / stage_accuracy |
+| `ride.data_quality` | ride-data-platform | 27 条质量规则 · 按天分区 | pass_rate / failed_rules / block_failed / new_failures |
 
 ## 目录
 
 ```
 contracts/                 统一产物契约（run / case）
 evalgate/                  评测门禁
-  adapters/                driver_intent · rag_ragas · ride_nl2sql · ride_nl2sql_python
+  adapters/                driver_intent · rag_ragas · ride_nl2sql · ride_nl2sql_python · data_platform
   providers/               指标提供方：base · deepeval（裁判型）
   cli.py                   run / gate / compare / trend
   gate.py  report.py  registry.py  schema.py
@@ -220,5 +221,7 @@ bad-1   score=0.6667 passed=False  声称"任何情况全额退款"，与规则�
 - 数据版本与质量不在本仓库范围内，`dataset_changed` 只比对产物里记录的指纹，不做数据校验
 - `rag.ragas` 的消融产物没有记录实际评估条数，卡片展示的是金标集声明条数（31）
 - `history` 只留主数据集指纹与指标值，没有实验配置和逐条样本；完整证据看 `baselines/` 与可重建的 `reports/`
+- `ride.data_quality` 只翻译数据中台已产出的质量巡检结论，不重跑规则；分区按天滚动不算换数据集
+  （版本固定 `daily`，具体分区记在 `experiment.config.partition`），失败规则与阻断数才是门禁要看的信号
 - 仓库 CI 只跑 `gate --from-history` 与单元测试：兄弟仓库不在同一 checkout，
   完整回归（读真实产物）留给本地 `scripts/ci.sh`

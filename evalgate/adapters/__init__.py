@@ -14,6 +14,7 @@ _ADAPTER_MODULES = {
     "rag_ragas": "evalgate.adapters.rag_ragas",
     "ride_nl2sql": "evalgate.adapters.ride_nl2sql",
     "ride_nl2sql_python": "evalgate.adapters.ride_nl2sql_python",
+    "data_platform": "evalgate.adapters.data_platform",
 }
 
 

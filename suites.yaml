@@ -76,3 +76,14 @@ suites:
     required_metrics: [execution_accuracy, e2e_pass_rate, stage_accuracy]
     required_non_null: [execution_accuracy]
     options: {}
+
+  # 数据中台是独立仓库，评测对象不是模型而是「数据可信」：
+  # 它按天分区跑质量规则，结论写在 quality_latest.json 里，这里只读产物不重跑规则。
+  # pass_rate 必须非空，否则说明巡检没真正跑起来，不能当成「跳过」放行。
+  ride.data_quality:
+    project: ../ride-data-platform
+    adapter: data_platform
+    artifact: dashboard/reports/quality_latest.json
+    required_metrics: [pass_rate, failed_rules, block_failed]
+    required_non_null: [pass_rate]
+    options: {}
