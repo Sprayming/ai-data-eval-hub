@@ -32,20 +32,6 @@
   "per_case": [],
   "source_artifact": "/Users/sprayming/Documents/Trae-CN/temp_20261116_01/Courses/rag-knowledge-base/evaluation_ablation_full_hybrid.json",
   "git_rev": "4ecb5c5",
-  "data_assets": [
-    {
-      "name": "rag_golden",
-      "version": "v1",
-      "sha256": "990dc9035915a76f",
-      "role": "evaluation_set"
-    },
-    {
-      "name": "rag_wiki",
-      "version": "v1",
-      "sha256": "0f57552929a5ba57",
-      "role": "knowledge_base"
-    }
-  ],
   "experiment": {
     "config": {
       "adapter": "rag_ragas",

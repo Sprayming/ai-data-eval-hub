@@ -23,7 +23,7 @@ def _dataset_meta(project_path: Path, dataset_rel: str | None, raw: dict) -> dic
     """数据集身份：优先取报告自带的值，缺失时对题目集文件算指纹。
 
     真实报告是历史产物，不带 dataset 字段；这时按 options.dataset 指向的
-    题目集算哈希，位数（16）与 datahub 快照一致，两层的指纹才对得上。
+    题目集算哈希，取 16 位前缀，跨套件的指纹口径保持一致。
     """
     declared = raw.get("dataset") or {}
     sha = declared.get("sha256") or raw.get("dataset_sha256") or ""
@@ -33,7 +33,7 @@ def _dataset_meta(project_path: Path, dataset_rel: str | None, raw: dict) -> dic
             sha = hashlib.sha256(path.read_bytes()).hexdigest()[:16]
 
     return {
-        "name": "driver_intent_cases",  # 与 datahub 的 manifest 同名，两层才对得上
+        "name": "driver_intent_cases",  # 题目集标识，跨套件保持稳定
         "version": str(declared.get("version") or raw.get("dataset_version") or "unknown"),
         "sha256": sha,
         "cases": int(raw.get("cases_count") or 0),

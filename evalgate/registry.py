@@ -59,7 +59,7 @@ def load_baseline(suite: str, name: str = "latest") -> dict | None:
 
 
 def load_all_baselines(name: str = "latest") -> dict[str, dict]:
-    """读取全部套件基线，按 suite 索引（口径对账与审计用）。"""
+    """读取全部套件基线，按 suite 索引（全量门禁与契约校验用）。"""
     if not BASELINES_DIR.exists():
         return {}
     result: dict[str, dict] = {}

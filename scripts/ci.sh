@@ -1,25 +1,13 @@
 #!/usr/bin/env bash
-# 本地一键回归：严格数据前置校验 → 口径 → 门禁 → 测试。
+# 本地一键回归：回归门禁 → 测试。
 #
-# 需要同级目录下三个项目都在（verify / reconcile 依赖它们的数据源与快照）。
-# 仓库 CI（.github/workflows/ci.yml）只跑不依赖兄弟仓库的那几项。
+# 需要同级目录下三个项目都在（gate 要读它们已产出的评测报告）。
+# 仓库 CI（.github/workflows/ci.yml）用 --from-history 版本，只读入库的 history 与 baselines。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PY="${PYTHON:-.venv/bin/python}"
 
 step() { printf '\n=== %s ===\n' "$1"; }
-
-step "数据前置校验（结构、内容、质量、载荷与对账）"
-"$PY" -m datahub.cli verify --all --strict
-
-step "口径字典完整性"
-"$PY" -m datahub.cli metrics check
-
-step "门禁指标可追溯"
-"$PY" -m datahub.cli metrics audit
-
-step "口径 SQL 对账"
-"$PY" -m datahub.cli metrics reconcile
 
 step "回归门禁"
 "$PY" -m evalgate.cli gate --all

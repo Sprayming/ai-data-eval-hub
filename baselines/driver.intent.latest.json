@@ -50,14 +50,6 @@
   ],
   "source_artifact": "/Users/sprayming/Documents/Trae-CN/temp_20261116_01/Courses/driver-coupon-refund-agent/backend/evals/reports/intent_bakeoff_final.json",
   "git_rev": "8ec1d3b",
-  "data_assets": [
-    {
-      "name": "driver_intent_cases",
-      "version": "v1",
-      "sha256": "53b0679aba7ac94c",
-      "role": "evaluation_set"
-    }
-  ],
   "experiment": {
     "config": {
       "adapter": "driver_intent",

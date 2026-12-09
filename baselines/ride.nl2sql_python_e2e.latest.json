@@ -507,13 +507,5 @@
     }
   ],
   "source_artifact": "/Users/sprayming/Documents/Trae-CN/temp_20261116_01/Courses/ride-nl2sql-python/eval/nl2sql/reports/e2e_latest.json",
-  "git_rev": "1a654f6",
-  "data_assets": [
-    {
-      "name": "ride_nl2sql_python",
-      "version": "v2-enterprise",
-      "sha256": "ba7ad9de3d138660",
-      "role": "evaluation_set"
-    }
-  ]
+  "git_rev": "1a654f6"
 }

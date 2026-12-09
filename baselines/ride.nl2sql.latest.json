@@ -192,13 +192,5 @@
     }
   ],
   "source_artifact": "/Users/sprayming/Documents/Trae-CN/temp_20261116_01/Courses/ride-nl2sql-java/eval/nl2sql/reports/latest.json",
-  "git_rev": null,
-  "data_assets": [
-    {
-      "name": "ride_nl2sql",
-      "version": "v3",
-      "sha256": "2e339952939a5056",
-      "role": "evaluation_set"
-    }
-  ]
+  "git_rev": null
 }

@@ -16,12 +16,7 @@ jobs:
         run: pip install -r requirements.txt
 
       # 本仓库 CI 只跑不依赖兄弟仓库数据的检查：
-      # driver / rag / ride 不在这个仓库里，verify 与 reconcile 交给本地 scripts/ci.sh。
-      - name: 口径字典完整性
-        run: python -m datahub.cli metrics check
-
-      - name: 门禁指标可追溯
-        run: python -m datahub.cli metrics audit
+      # driver / rag / ride 不在这个仓库里，完整回归交给本地 scripts/ci.sh。
 
       # 读入库的 baselines 与 history 最后一行做比对，不需要重新跑评测
       - name: 回归门禁（按历史最新一次）

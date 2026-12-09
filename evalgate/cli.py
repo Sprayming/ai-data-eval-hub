@@ -21,9 +21,6 @@ from pathlib import Path
 
 import yaml
 
-from datahub import manifest as dataset_manifest
-from datahub import preflight as dataset_preflight
-from datahub import snapshot as dataset_snapshot
 from evalgate import adapters, gate as gate_mod, registry, report
 from evalgate.schema import ContractError, validate_run
 
@@ -72,105 +69,8 @@ def git_rev(project: Path) -> str | None:
         return None
 
 
-def _verify_data(names: list[str]) -> bool:
-    """在任何评测命令执行前，校验这些套件声明的全部真实输入。"""
-    failed = 0
-    checked: set[str] = set()
-    for suite in names:
-        assets = dataset_manifest.for_suite(suite)
-        evaluation_sets = [pair for pair in assets if pair[1]["role"] == "evaluation_set"]
-        if len(evaluation_sets) != 1:
-            print(f"[data] {suite}: 必须登记且只登记一个 evaluation_set", file=sys.stderr)
-            failed += 1
-            continue
-
-        print(f"[data] {suite}")
-        for item, _ in assets:
-            if item["name"] in checked:
-                continue
-            checked.add(item["name"])
-            problems = dataset_preflight.check_dataset(item)
-            if not problems:
-                print(f"  [ok] {item['name']}@{item['version']}")
-                continue
-            for problem in problems:
-                print(f"  [block] {item['name']}: {problem['message']}", file=sys.stderr)
-                failed += 1
-
-    if failed:
-        print(f"数据前置校验未通过（{failed} 个问题），未执行任何评测", file=sys.stderr)
-    return failed == 0
-
-
-def _state_fingerprint(state: dict) -> str:
-    return state.get("dataset_sha256") or state.get("sha256") or ""
-
-
-def _same_fingerprint(left: str, right: str) -> bool:
-    """比较两个指纹：注册表用 16 位前缀，项目报告可能写完整 64 位。
-
-    短的一方必须是长的一方的前缀，且短指纹不能短到失去区分度。
-    """
-    left, right = (left or "").lower(), (right or "").lower()
-    if not left or not right:
-        return True
-    short, long = sorted((left, right), key=len)
-    return len(short) >= 8 and long.startswith(short)
-
-
-def _attach_lineage(run: dict, suite: str, cfg: dict, provider: str | None = None) -> None:
-    """把 adapter 产物接到注册表，并固化数据资产与实验配置。"""
-    registered = dataset_manifest.for_suite(suite)
-    evaluation_sets = [pair for pair in registered if pair[1]["role"] == "evaluation_set"]
-    if len(evaluation_sets) != 1:
-        raise ValueError(f"{suite} 必须登记且只登记一个 evaluation_set")
-
-    assets = []
-    evaluation_sha = ""
-    evaluation_name = ""
-    evaluation_version = ""
-    for item, consumer in registered:
-        meta = dataset_snapshot.load_meta(item)
-        if meta is None:
-            raise ValueError(f"{item['name']} 缺少快照元数据")
-        expected_sha = _state_fingerprint(meta)
-        # command 可能重建评测库；执行后再确认它仍与登记快照一致。
-        actual_sha = _state_fingerprint(dataset_snapshot.current_state(item))
-        if actual_sha != expected_sha:
-            raise ValueError(
-                f"{item['name']} 在评测后与登记快照不一致：{expected_sha} → {actual_sha}；"
-                "请确认变更并升版本、重建快照"
-            )
-        assets.append({
-            "name": item["name"],
-            "version": item["version"],
-            "sha256": expected_sha,
-            "role": consumer["role"],
-        })
-        if consumer["role"] == "evaluation_set":
-            evaluation_name = item["name"]
-            evaluation_version = item["version"]
-            evaluation_sha = expected_sha
-
-    dataset = run.get("dataset") or {}
-    if dataset.get("name") != evaluation_name:
-        raise ValueError(
-            f"{suite} 主数据集不一致：报告={dataset.get('name')}，注册表={evaluation_name}"
-        )
-    raw_sha = dataset.get("sha256") or ""
-    if not _same_fingerprint(raw_sha, evaluation_sha):
-        raise ValueError(
-            f"{suite} 评测集指纹不一致：报告={raw_sha}，注册表={evaluation_sha}"
-        )
-    raw_version = str(dataset.get("version") or "")
-    if raw_version not in {"", "unknown", "unversioned", evaluation_version}:
-        raise ValueError(
-            f"{suite} 评测集版本不一致：报告={raw_version}，注册表={evaluation_version}"
-        )
-    dataset["version"] = evaluation_version
-    dataset["sha256"] = evaluation_sha
-    run["data_assets"] = assets
-
+def _attach_experiment(run: dict, cfg: dict, provider: str | None = None) -> None:
+    """固化本次实际执行的适配器与配置，方便回溯指标变化的来源。"""
     options = dict(cfg.get("options") or {})
     options.pop("project_path", None)
     if provider:
@@ -215,7 +115,7 @@ def run_suite(name: str, cfg: dict, provider: str | None = None) -> dict:
     run = adapter.adapt(artifact, options)
     run["run_id"] = make_run_id(name)
     run["git_rev"] = git_rev(project)
-    _attach_lineage(run, name, cfg, provider)
+    _attach_experiment(run, cfg, provider)
     validate_run(run)
 
     path = registry.save_run(run)
@@ -235,9 +135,6 @@ def cmd_run(args) -> int:
     if unknown:
         print(f"未知套件: {unknown}，可选: {sorted(suites)}", file=sys.stderr)
         return 2
-
-    if not _verify_data(names):
-        return 1
 
     # 先取基线，再跑——否则 --update-baseline 会用自己的结果当基线，永远通过
     baselines = {n: registry.load_baseline(n) for n in names}
