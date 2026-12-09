@@ -19,6 +19,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+# 裁判型指标的默认容差。LLM 当裁判时同输入两次可能差 0.1，用确定性的 2%
+# 会把裁判方差当成回归，天天误报；这里给一个明显更宽、但仍然会拦真退化的阈值。
+JUDGE_TOLERANCE = 0.10
+KIND_JUDGE = "judge"
+
 
 @dataclass
 class MetricDelta:
@@ -31,7 +36,8 @@ class MetricDelta:
     delta: float | None
     allowed: float | None
     passed: bool
-    status: str  # ok / regressed / improved / skipped / missing
+    status: str  # ok / regressed / improved / skipped / missing / unproduced
+    kind: str = "deterministic"
 
     def as_dict(self) -> dict:
         return {
@@ -43,6 +49,7 @@ class MetricDelta:
             "allowed": self.allowed,
             "passed": self.passed,
             "status": self.status,
+            "kind": self.kind,
         }
 
 
@@ -124,6 +131,7 @@ def compare_runs(
     tolerance: float = 0.02,
     required_metrics: list[str] | None = None,
     required_non_null: list[str] | None = None,
+    judge_tolerance: float | None = None,
 ) -> list[MetricDelta]:
     """比较同套件的两次运行，返回逐指标结果。
 
@@ -133,9 +141,13 @@ def compare_runs(
     `required_non_null` 用于区分两种「没算」：
     - 值为 null 且不在清单里：本次确实不产出（如 gold_only 模式），跳过；
     - 值为 null 但在清单里：发布门禁要求它必须有值，判为 unproduced 并拦截。
+
+    `judge_tolerance` 用于裁判型指标（kind="judge"）。LLM 打分自带方差，
+    沿用 2% 会天天误报退化；不传时退化为 JUDGE_TOLERANCE。
     """
     suite = current.get("suite", baseline.get("suite", "?"))
     rows: list[MetricDelta] = []
+    judge_allow = JUDGE_TOLERANCE if judge_tolerance is None else judge_tolerance
 
     base_metrics = baseline.get("metrics") or {}
     cur_metrics = current.get("metrics") or {}
@@ -170,7 +182,12 @@ def compare_runs(
             continue
 
         delta = cur_value - base_value
-        allowed = abs(base_value) * tolerance if base_value else tolerance
+        # 指标类型决定容差来源：裁判型分数本身有方差，不能用确定性的相对容差
+        kind = cur.get("kind") or base.get("kind") or "deterministic"
+        if kind == KIND_JUDGE:
+            allowed = judge_allow
+        else:
+            allowed = abs(base_value) * tolerance if base_value else tolerance
         higher_is_better = bool(cur.get("higher_is_better", True))
 
         if higher_is_better:
@@ -181,7 +198,7 @@ def compare_runs(
             status = "improved" if delta < -allowed else ("regressed" if not passed else "ok")
 
         rows.append(
-            MetricDelta(suite, name, base_value, cur_value, delta, allowed, passed, status)
+            MetricDelta(suite, name, base_value, cur_value, delta, allowed, passed, status, kind)
         )
     return rows
 
@@ -193,16 +210,18 @@ def gate(
     required: dict[str, list[str]] | None = None,
     allow_dataset_change: bool = False,
     required_non_null: dict[str, list[str]] | None = None,
+    judge_tolerance: float | None = None,
 ) -> GateResult:
     """对一批运行做门禁判定。
 
     Args:
         runs: 本次运行的产物列表。
         baselines: suite -> 基线产物（None 表示该套件还没有基线，跳过）。
-        tolerance: 相对容差（0.02 = 允许 2% 的相对退化）。
+        tolerance: 相对容差（0.02 = 允许 2% 的相对退化），只作用于 deterministic 指标。
         required: suite -> 该套件必须产出的指标名。
         allow_dataset_change: 数据集变化时只提示、不拦截。
         required_non_null: suite -> 必须有非空值的指标名；用于拦截「真实评测没跑起来」。
+        judge_tolerance: 裁判型指标的绝对容差；不传时用 JUDGE_TOLERANCE。
 
     Returns:
         GateResult：逐指标结果、整体是否通过、以及数据集/版本提示。
@@ -217,7 +236,12 @@ def gate(
             continue
 
         for row in compare_runs(
-            baseline, run, tolerance, required.get(suite), required_non_null.get(suite)
+            baseline,
+            run,
+            tolerance,
+            required.get(suite),
+            required_non_null.get(suite),
+            judge_tolerance,
         ):
             result.rows.append(row)
             if not row.passed:
@@ -235,10 +259,11 @@ def format_rows(rows: list[MetricDelta]) -> str:
     header = f"{'SUITE':<16}{'METRIC':<22}{'BASE':>10}{'NOW':>10}{'DELTA':>10}  STATUS"
     lines = [header, "-" * len(header)]
     for row in rows:
+        status = row.status + ("(judge)" if row.kind == KIND_JUDGE else "")
         lines.append(
             f"{row.suite:<16}{row.metric:<22}"
             f"{_fmt(row.baseline):>10}{_fmt(row.current):>10}"
-            f"{_fmt(row.delta):>10}  {row.status}"
+            f"{_fmt(row.delta):>10}  {status}"
         )
     return "\n".join(lines)
 

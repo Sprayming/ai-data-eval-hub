@@ -254,6 +254,7 @@ def cmd_run(args) -> int:
         required=_required_metrics(suites, names),
         allow_dataset_change=args.allow_dataset_change,
         required_non_null=_required_non_null(suites, names),
+        judge_tolerance=getattr(args, "judge_tolerance", None),
     )
     if result.rows:
         print()
@@ -312,6 +313,7 @@ def cmd_gate(args) -> int:
         required=_required_metrics(suites, names),
         allow_dataset_change=args.allow_dataset_change,
         required_non_null=_required_non_null(suites, names),
+        judge_tolerance=getattr(args, "judge_tolerance", None),
     )
     if not result.rows:
         print("没有可比对的基线，门禁跳过")
@@ -405,6 +407,8 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--suite", action="append")
     g.add_argument("--run", help="指定 run_id；默认取每套件最近一次")
     g.add_argument("--tolerance", type=float, default=0.02)
+    g.add_argument("--judge-tolerance", type=float, default=None,
+                   help="裁判型指标（kind=judge）的绝对容差，默认 0.10")
     g.add_argument("--allow-dataset-change", action="store_true",
                    help="数据集变化时只提示、不拦截（默认拦截）")
     g.add_argument("--from-history", action="store_true",

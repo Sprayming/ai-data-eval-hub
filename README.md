@@ -186,6 +186,66 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 history 是压缩后的结论证据，入库后 CI 才能复现门禁判定。数据集指纹变化时
 `trend` 会直接提示「前后数值不可直接比较」，避免把换数据当成模型变好。
 
+## 指标提供方：本地确定性 vs 裁判型
+
+中台不实现指标，只定义「指标由谁算出、算出的分怎么被信任」。`evalgate/providers/`
+是这一层的入口，当前登记了 `deepeval`（裁判型），后续加 RAGAS、自研 judge 都只加一行注册。
+
+两类指标的区别只有一件事：**同一条用例跑两次，分数会不会变。**
+
+| 类型 | 举例 | 容差来源 | 说明 |
+|---|---|---|---|
+| `deterministic` | accuracy、SQL 执行率、p95 延迟 | `\|基线值\| × tolerance`（默认 2%） | 不写 `kind` 时的默认值，历史行为完全不变 |
+| `judge` | faithfulness、answer_relevancy、G-Eval | 绝对容差（默认 0.10） | LLM 当裁判本身有方差，用 2% 会天天误报退化 |
+
+产物里只要标了 `kind`，门禁会自动切容差，`--judge-tolerance` 可临时调宽：
+
+```json
+"metrics": {
+  "faithfulness": {"value": 0.86, "higher_is_better": true,
+                   "provider": "deepeval", "kind": "judge", "model": "qwen3-8b"},
+  "accuracy":     {"value": 0.9821, "higher_is_better": true}
+}
+```
+
+`per_case` 支持逐条分数，用于回答「第几条挂了」：
+
+```json
+"per_case": [{"case_id": "q7", "passed": false,
+              "scores": {"faithfulness": 0.42},
+              "detail": {"reason": "检索片段不支撑结论"}}]
+```
+
+判分失败的用例分数记 `null`，**不按 0 分参与汇总**——否则一条超时就会把整体
+分数拉低，看起来像模型退化。
+
+```bash
+.venv/bin/python -m evalgate.cli gate --all --judge-tolerance 0.15
+```
+
+装裁判依赖（可选，且**要求 Python ≥ 3.10**）：
+
+```bash
+pip install -r requirements-deepeval.txt
+# deepeval 走 OpenAI 兼容协议，用现成模型端点即可
+export OPENAI_API_KEY=...  OPENAI_BASE_URL=https://api.siliconflow.cn/v1
+```
+
+两个环境相关的坑，实测确认过：
+
+- deepeval 4.x 在 Python 3.9 上 import 就崩（`X | Y` 类型别名），**并在 pytest 收集阶段直接失败**，
+  因为它会注册 pytest 插件。3.9 环境不要装，装了要先 `pip uninstall deepeval`。
+- 裁判指标构造时就会初始化模型，缺 key 会在 `score()` 里被翻译成
+  `ProviderUnavailable`（带修复提示），不会让原始异常裸奔。
+
+真实跑一次的实测输出（DeepSeek 当裁判，threshold=0.7）：
+
+```
+good-1  score=1.0    passed=True   无矛盾，忠实于检索片段
+bad-1   score=0.6667 passed=False  声称"任何情况全额退款"，与规则矛盾
+汇总 value=0.5 mean_score=0.8333 失败用例=['bad-1']
+```
+
 ## 数据中台：资产、质量与口径
 
 ### 1. manifest —— 数据从哪来、谁在用
