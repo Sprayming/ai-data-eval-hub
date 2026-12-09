@@ -214,6 +214,54 @@ bad-1   score=0.6667 passed=False  声称"任何情况全额退款"，与规则�
 汇总 value=0.5 mean_score=0.8333 失败用例=['bad-1']
 ```
 
+### 和 DeepEval 的分工：它算分，我们判断这个分能不能信
+
+DeepEval 是一个**评测库**：内置十几类指标（faithfulness / answer_relevancy / G-Eval /
+hallucination …），以 pytest 风格断言「这一次答得好不好」。它不解决「上周 0.86、这周 0.84
+算不算退化」，也不记录这次分数是在哪份题目、哪个 commit、哪套参数下测出来的。
+
+所以两者不是替代关系，是上下游：
+
+| 维度 | DeepEval | evalgate（本仓库） |
+|---|---|---|
+| 定位 | 指标实现 + 单次评测 | 产物契约 + 基线对比 + 回归门禁 |
+| 入口 | pytest 测试文件 / `deepeval evaluate` | `suites.yaml` 的命令 + 产物 + adapter |
+| 判定 | 单条 `score >= threshold` | 与基线比：`regressed` / `missing` / `unproduced` / `dataset_changed` |
+| 稳定性 | 同一条用例跑两次分数会变（LLM 裁判） | `kind=judge` + 绝对容差，把「方差」和「退化」分开 |
+| 结果留存 | 控制台 / 可选云端 | `baselines/` `history/` 入库，CI 可复现判定 |
+| 数据来源 | 写在测试文件里的 `LLMTestCase` | 各项目已有产物，由 adapter 翻译 |
+
+一句话：**指标怎么算交给 DeepEval，算出来的分怎么被信任交给门禁。**
+
+### 接入方式：只做翻译，不复制实现
+
+`evalgate/providers/deepeval_provider.py` 只做三件事：把中台用例翻成 `LLMTestCase`、
+调 `metric.measure(case)`、把 `score / reason` 翻回 `ProviderResult`。DeepEval 的
+指标实现和 prompt 一行没改——分数必须与官方口径一致，否则「对标」就变成「另写一个裁判」。
+
+| 中台指标名 | DeepEval 类 | 额外要求 |
+|---|---|---|
+| `faithfulness` | `FaithfulnessMetric` | 需要 `retrieval_context` |
+| `answer_relevancy` | `AnswerRelevancyMetric` | — |
+| `contextual_precision` / `contextual_recall` / `contextual_relevancy` | 同名 Metric | 需要 `retrieval_context` + `expected_output` |
+| `hallucination` / `bias` / `toxicity` / `summarization` / `task_completion` | 同名 Metric | — |
+| `tool_correctness` | `ToolCorrectnessMetric` | 需要 `tools_called` |
+| `g_eval` | `GEval` | 必须给 `criteria`，可选 `evaluation_params` |
+
+用例字段与 `LLMTestCase` 一一对应：`input` / `actual_output` / `expected_output` /
+`retrieval_context` / `tools_called`；缺的字段传空串而不是 `None`，否则炸点会落在
+DeepEval 内部而不是「你没给上下文」这种能看懂的地方。
+
+单条裁判失败（超时、限流、内容被拒）只把这一条记 `score=null`，其余用例照常算完——
+一条用例的异常不该让整批分数消失。
+
+依赖是**惰性、可选**的：只有真正调用 `get_provider("deepeval")` 时才 import，
+没装 deepeval 时其余套件、门禁和 CI 全部照常工作。
+
+主动没接的三块：pytest 断言式集成（与本仓库「命令 + 产物」的入口形态冲突）、
+DeepEval 的云端结果面板（结果要跟着仓库走，不能跟着账号走）、多轮
+`ConversationalTestCase`（当前只支持单轮，多轮等有真实需求再接）。
+
 ## 已知边界
 
 - 只支持单进程本地运行，没有并发调度与远端执行
@@ -225,3 +273,5 @@ bad-1   score=0.6667 passed=False  声称"任何情况全额退款"，与规则�
   （版本固定 `daily`，具体分区记在 `experiment.config.partition`），失败规则与阻断数才是门禁要看的信号
 - 仓库 CI 只跑 `gate --from-history` 与单元测试：兄弟仓库不在同一 checkout，
   完整回归（读真实产物）留给本地 `scripts/ci.sh`
+- 裁判指标只支持单轮用例，且分数来自第三方实现；`kind=judge` 只解决「容差别太紧」，
+  不消除裁判方差本身，门的松紧仍要按 `--judge-tolerance` 调
