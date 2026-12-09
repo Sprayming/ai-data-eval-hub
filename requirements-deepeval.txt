@@ -1,0 +1,8 @@
+# 可选：裁判型指标依赖。
+#
+# 中台其余套件（driver.intent / rag.ragas / ride.*）不需要它；
+# 只有 suites.yaml 里声明 provider=deepeval 的指标才需要装。
+#
+# 注意：deepeval 4.x 要求 Python >= 3.10，且会注册 pytest 插件。
+# 3.9 环境下不要安装，否则 pytest 收集阶段就会因语法不兼容而崩溃。
+deepeval>=4.3

@@ -67,7 +67,7 @@
     "model": { "type": ["string", "null"] },
     "metrics": {
       "type": "object",
-      "description": "指标名 -> { value, higher_is_better, unit? }。value 为 null 表示本次未产出该指标。",
+      "description": "指标名 -> { value, higher_is_better, unit?, provider?, kind?, model? }。value 为 null 表示本次未产出该指标。",
       "minProperties": 1,
       "additionalProperties": {
         "type": "object",
@@ -76,7 +76,20 @@
         "properties": {
           "value": { "type": ["number", "null"] },
           "higher_is_better": { "type": "boolean" },
-          "unit": { "type": "string" }
+          "unit": { "type": "string" },
+          "provider": {
+            "type": "string",
+            "description": "指标由谁算出：本地确定性计算留空，裁判型填 provider 名（如 deepeval）"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["deterministic", "judge"],
+            "description": "deterministic 表示同输入同分数；judge 表示分数本身带方差，门禁需用更宽容差"
+          },
+          "model": {
+            "type": ["string", "null"],
+            "description": "裁判模型；deterministic 指标为 null"
+          }
         }
       }
     },
@@ -91,6 +104,11 @@
           "case_id": { "type": "string" },
           "passed": { "type": "boolean" },
           "latency_ms": { "type": ["number", "null"] },
+          "scores": {
+            "type": "object",
+            "description": "指标名 -> 本条用例的得分；null 表示这条没算出来（不属于 0 分）",
+            "additionalProperties": { "type": ["number", "null"] }
+          },
           "detail": { "type": "object" }
         }
       }
